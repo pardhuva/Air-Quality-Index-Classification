@@ -1,0 +1,1343 @@
+================================================================================
+TERM PAPER REPORT
+Air Quality Index Classification Using Machine Learning Algorithms
+================================================================================
+
+Title: Air Quality Index Classification Using Machine Learning Algorithms
+
+Names:
+- [Your Name]
+- [Co-Author Name (if applicable)]
+
+================================================================================
+ABSTRACT
+================================================================================
+
+Air quality monitoring and prediction have become critical concerns in urban environments due to their direct impact on public health and environmental sustainability. This study presents a comprehensive comparative analysis of four machine learning classifiers for predicting Air Quality Index (AQI) categories using air quality datasets. The classifiers evaluated include Logistic Regression, Support Vector Machine (SVM), Decision Tree, and Naive Bayes, each implemented from scratch with enhanced optimization techniques.
+
+Two datasets were utilized: the City Day Dataset containing 29,531 samples with 13 features across 26 cities, and the Delhi Air Quality Dataset with 1,461 samples and 8 features. Both datasets were preprocessed using median imputation for missing values, label encoding for categorical variables, feature scaling, and SMOTE for class imbalance handling.
+
+The Logistic Regression model employed cross-entropy loss with L2 regularization, mini-batch gradient descent with momentum, and adaptive learning rate scheduling. The SVM implementation utilized soft-margin formulation with CVXOPT quadratic programming solver and One-vs-One multiclass strategy. The Decision Tree classifier used Gini impurity for splitting with configurable depth and sample thresholds. The Naive Bayes classifier employed Gaussian kernel density estimation for probability estimation.
+
+Results demonstrate that Decision Tree achieved the highest performance on the City Day Dataset with 77.64% accuracy, 78.21% precision, 77.64% recall, and 77.84% F1-score. Logistic Regression showed strong performance with 71.16% accuracy on the same dataset. On the Delhi dataset, Decision Tree again performed best with 70.16% accuracy, while Logistic Regression achieved 64.69% accuracy. The study includes comprehensive visualizations including confusion matrices, metrics comparison charts, feature importance analysis, and per-class performance metrics. Feature importance analysis revealed PM2.5, CO, and PM10 as the most critical predictors across models.
+
+================================================================================
+1. INTRODUCTION
+================================================================================
+
+Air quality has emerged as one of the most pressing environmental challenges of the 21st century, with significant implications for public health, climate change, and sustainable urban development. The Air Quality Index (AQI) serves as a standardized metric to communicate air quality levels to the public, categorizing air quality into six distinct classes: Good, Satisfactory, Moderate, Poor, Very Poor, and Severe.
+
+The accurate prediction and classification of AQI categories is essential for:
+- Public health protection through early warning systems
+- Environmental policy formulation and regulation
+- Urban planning and infrastructure development
+- Research on air pollution patterns and trends
+
+Traditional statistical methods for air quality prediction often struggle with the non-linear relationships, high-dimensional feature spaces, and class imbalance inherent in environmental datasets. Machine learning approaches offer promising alternatives by automatically learning complex patterns from data without explicit programming of rules.
+
+This study presents a comprehensive evaluation of four fundamental machine learning classifiers for AQI category prediction:
+1. Logistic Regression - A linear classifier with probabilistic outputs
+2. Support Vector Machine (SVM) - A maximum-margin classifier with kernel methods
+3. Decision Tree - A non-parametric tree-based classifier
+4. Naive Bayes - A probabilistic classifier based on Bayes' theorem
+
+Each classifier was implemented from scratch with state-of-the-art enhancements including regularization, optimization techniques, and memory-efficient processing. The models were evaluated on two distinct datasets to assess generalizability and performance consistency.
+
+The primary objectives of this research are:
+- To implement and compare four machine learning classifiers for AQI classification
+- To evaluate model performance using comprehensive metrics (accuracy, precision, recall, F1-score)
+- To analyze feature importance and model interpretability
+- To assess scalability and computational efficiency
+- To identify the most suitable classifier for air quality prediction tasks
+
+================================================================================
+2. DATASET DESCRIPTION
+================================================================================
+
+A. city_day_dataset.csv
+
+The City Day Dataset is a comprehensive air quality dataset containing measurements from multiple cities over time. The dataset consists of 29,531 samples with 16 columns representing various air quality parameters and metadata.
+
+Features:
+- City: Categorical variable representing 26 different cities
+- Date: Temporal information in datetime format
+- PM2.5: Particulate matter with diameter less than 2.5 micrometers (μg/m³)
+- PM10: Particulate matter with diameter less than 10 micrometers (μg/m³)
+- NO: Nitrogen monoxide concentration (μg/m³)
+- NO2: Nitrogen dioxide concentration (μg/m³)
+- NOx: Nitrogen oxides concentration (μg/m³)
+- NH3: Ammonia concentration (μg/m³)
+- CO: Carbon monoxide concentration (μg/m³)
+- SO2: Sulfur dioxide concentration (μg/m³)
+- O3: Ozone concentration (μg/m³)
+- Benzene: Benzene concentration (μg/m³)
+- Toluene: Toluene concentration (μg/m³)
+- Xylene: Xylene concentration (μg/m³)
+- AQI: Numeric Air Quality Index value
+- AQI_Bucket: Categorical target variable with 6 classes (Good, Satisfactory, Moderate, Poor, Very Poor, Severe)
+
+Dataset Characteristics:
+- Total samples: 29,531
+- Number of cities: 26
+- Number of features used: 13 (excluding AQI to prevent data leakage, and Date/City which are encoded)
+- Target classes: 6 AQI categories
+- Class distribution (before SMOTE): Moderate (13,510), Poor (8,224), Satisfactory (2,781), Very Poor (2,337), Good (1,341), Severe (1,338)
+- Missing values: 88,488 total missing values across all columns (handled through median imputation)
+- Train-test split: 70% training (20,671 samples), 30% testing (8,860 samples)
+- After SMOTE: 57,030 training samples (balanced across all classes)
+
+B. delhi_air_quality_dataset.csv
+
+The Delhi Air Quality Dataset is a focused dataset containing air quality measurements specifically for Delhi, India. This dataset includes 1,461 samples with 12 columns.
+
+Features:
+- Date: Temporal information
+- Month: Month of the year (1-12)
+- Year: Year of measurement
+- Holidays_Count: Number of holidays in the period
+- Days: Day count
+- PM2.5: Particulate matter 2.5 (μg/m³)
+- PM10: Particulate matter 10 (μg/m³)
+- NO2: Nitrogen dioxide concentration (μg/m³)
+- SO2: Sulfur dioxide concentration (μg/m³)
+- CO: Carbon monoxide concentration (μg/m³)
+- Ozone: Ozone concentration (μg/m³)
+- AQI: Numeric Air Quality Index value
+
+Dataset Characteristics:
+- Total samples: 1,461
+- Number of features used: 8 (PM2.5, PM10, NO2, SO2, CO, Ozone, Month, Holidays_Count)
+- Target variable: AQI_Bucket (derived from AQI values using standard thresholds)
+- Target classes: 6 AQI categories
+- Class distribution (before SMOTE): Moderate (463), Poor (384), Satisfactory (267), Very Poor (231), Severe (65), Good (51)
+- Train-test split: 70% training (1,022 samples), 30% testing (439 samples)
+- After SMOTE: Variable training samples depending on model (approximately 1,800-2,200 samples)
+
+C. Dataset Summary
+
+Both datasets share common air quality parameters including PM2.5, PM10, NO2, SO2, CO, and Ozone, which are standard indicators of air pollution. The City Day Dataset provides a broader geographical scope with multiple cities, while the Delhi dataset offers focused temporal analysis for a single location.
+
+Key similarities:
+- Both datasets contain standard air quality pollutants
+- Both use the same AQI_Bucket classification system (6 categories)
+- Both require similar preprocessing steps (missing value handling, encoding, scaling)
+- Both exhibit class imbalance requiring SMOTE application
+
+Key differences:
+- City Day Dataset: Multi-city, larger sample size (29,531 vs 1,461), includes additional pollutants (NO, NOx, NH3, Benzene, Toluene, Xylene)
+- Delhi Dataset: Single city focus, includes temporal features (Month, Year, Holidays_Count), smaller feature set
+
+Data quality issues addressed:
+- Missing values: Handled through median imputation for numeric columns
+- Class imbalance: Addressed using SMOTE (Synthetic Minority Oversampling Technique)
+- Categorical encoding: City and AQI_Bucket encoded using LabelEncoder
+- Feature scaling: StandardScaler applied for models requiring normalized features
+- Memory optimization: float32 data types used to reduce memory footprint
+
+================================================================================
+3. METHODOLOGY
+================================================================================
+
+A. Data Preprocessing
+
+The preprocessing pipeline was designed to handle the unique characteristics of air quality datasets while maintaining data integrity and maximizing model performance.
+
+1. Missing Value Handling:
+   - Numeric columns: Missing values filled with median of respective columns
+   - Categorical columns: AQI_Bucket missing values filled with 'Moderate' (most common class)
+   - Rationale: Median imputation preserves distribution better than mean for skewed data and avoids information loss from row deletion
+
+2. Feature Engineering:
+   - Temporal features extracted from Date column: Year, Month, Day, DayOfWeek, DayOfYear, Quarter
+   - These features capture seasonal patterns and temporal trends in air quality
+   - Date and City columns removed after encoding to prevent direct use
+
+3. Label Encoding:
+   - City column: Encoded to numeric values (26 unique cities in City Day Dataset)
+   - AQI_Bucket: Encoded to numeric labels (0-5 for 6 classes)
+   - LabelEncoder used for consistent mapping between original and encoded values
+
+4. Feature Selection:
+   - AQI column explicitly excluded to prevent data leakage (target variable)
+   - All pollutant concentrations and derived features included
+   - Feature columns: City, PM2.5, PM10, NO, NO2, NOx, NH3, CO, SO2, O3, Benzene, Toluene, Xylene (City Day Dataset)
+   - Feature columns: PM2.5, PM10, NO2, SO2, CO, Ozone, Month, Holidays_Count (Delhi Dataset)
+
+5. Feature Scaling:
+   - StandardScaler applied: (X - mean) / std
+   - Essential for distance-based algorithms (SVM, Logistic Regression)
+   - Applied to both training and test sets (fit on training, transform on test)
+
+6. Class Imbalance Handling:
+   - SMOTE (Synthetic Minority Oversampling Technique) applied to training data
+   - Generates synthetic samples for minority classes using k-nearest neighbors (k=5)
+   - Results in balanced class distribution in training set
+   - Applied only to training data to prevent data leakage
+
+7. Train-Test Split:
+   - City Day Dataset: 70% training (20,671 samples), 30% testing (8,860 samples), random_state=0
+   - Delhi Dataset: 70% training (1,022 samples), 30% testing (439 samples), random_state=42
+   - Stratified splitting considered but not always feasible due to class imbalance
+
+8. Memory Optimizations:
+   - float32 data types used instead of float64 (50% memory reduction)
+   - Sample limits applied: MAX_TRAIN_SAMPLES = 10,000-15,000 depending on model
+   - MAX_SAMPLES_PER_CLASS = 3,000-5,000 for SMOTE to prevent excessive memory usage
+
+B. Classifier 1: Logistic Regression
+
+Cost Function:
+The Logistic Regression model uses Cross-Entropy Loss (also known as Log Loss) with L2 regularization:
+
+L = -(1/n) Σ [y_i * log(ŷ_i) + (1-y_i) * log(1-ŷ_i)] + (λ/2n) * ||W||²
+
+Where:
+- n: number of samples
+- y_i: true class label (one-hot encoded for multiclass)
+- ŷ_i: predicted probability from softmax
+- λ: L2 regularization parameter (lambda_reg = 0.01)
+- W: weight matrix
+
+For multiclass classification, the softmax function is used:
+σ(z)_j = exp(z_j) / Σ_k exp(z_k)
+
+The cross-entropy loss for multiclass becomes:
+L = -(1/n) Σ_i Σ_j y_ij * log(ŷ_ij) + (λ/2n) * ||W||²
+
+Gradient Descent:
+The model employs Mini-Batch Gradient Descent with Momentum and Adaptive Learning Rate:
+
+1. Mini-Batch Processing:
+   - Batch size: 128 samples per batch
+   - Shuffles data at each epoch for better convergence
+   - Processes data in batches to balance convergence speed and computational efficiency
+
+2. Momentum Optimization:
+   - Momentum coefficient: 0.9
+   - Velocity update: v_t = β * v_{t-1} - α * ∇L
+   - Weight update: W_t = W_{t-1} + v_t
+   - Helps accelerate convergence and escape local minima
+
+3. Adaptive Learning Rate:
+   - Initial learning rate: 0.01
+   - Learning rate schedule:
+     * Epochs 0-500: lr = 0.01
+     * Epochs 500-1000: lr = 0.005 (50% reduction)
+     * Epochs 1000-2000: lr = 0.003 (30% of original)
+     * Epochs 2000-2500: lr = 0.001 (10% of original)
+     * Epochs 2500+: lr = 0.0005 (5% of original)
+   - Gradual decay prevents overshooting optimal solution
+
+4. Early Stopping:
+   - Patience: 100 epochs
+   - Monitors training loss
+   - Stops if no improvement for patience epochs
+   - Saves best model weights
+
+5. Weight Initialization:
+   - Xavier/Glorot initialization: W ~ Uniform(-√(6/(n_in + n_out)), √(6/(n_in + n_out)))
+   - Ensures appropriate initial weight scale for stable training
+
+Implementation for csv1 (city_day_dataset.csv):
+- Training samples: 57,030 (after SMOTE)
+- Test samples: 8,860
+- Features: 13
+- Classes: 6
+- Hyperparameters: lr=0.01, lambda_reg=0.01, batch_size=128, momentum=0.9, epochs=3000
+- Results:
+  * Train Set: Accuracy=0.7548, Precision=0.7554, Recall=0.7548, F1-Score=0.7536
+  * Test Set: Accuracy=0.7116, Precision=0.7533, Recall=0.7116, F1-Score=0.7217
+- Per-class performance (Test):
+  * Good: Precision=0.3559, Recall=0.8677, F1=0.5047 (431 samples)
+  * Moderate: Precision=0.8499, Recall=0.7506, F1=0.7971 (4,005 samples)
+  * Poor: Precision=0.5154, Recall=0.7048, F1=0.5954 (830 samples)
+  * Satisfactory: Precision=0.7604, Recall=0.5993, F1=0.6703 (2,463 samples)
+  * Severe: Precision=0.7430, Recall=0.8171, F1=0.7783 (421 samples)
+  * Very Poor: Precision=0.7094, Recall=0.7324, F1=0.7207 (710 samples)
+
+Implementation for csv2 (delhi_air_quality_dataset.csv):
+- Training samples: 1,842 (after SMOTE)
+- Test samples: 439
+- Features: 8
+- Classes: 6
+- Hyperparameters: Same as csv1
+- Results:
+  * Train Set: Accuracy=0.7796, Precision=0.7841, Recall=0.7796, F1-Score=0.7763
+  * Test Set: Accuracy=0.6469, Precision=0.6800, Recall=0.6469, F1-Score=0.6551
+- Per-class performance (Test):
+  * Good: Precision=0.3250, Recall=0.8667, F1=0.4727 (15 samples)
+  * Moderate: Precision=0.8346, Recall=0.6795, F1=0.7491 (156 samples)
+  * Poor: Precision=0.6475, Recall=0.6752, F1=0.6611 (117 samples)
+  * Satisfactory: Precision=0.6515, Recall=0.5972, F1=0.6232 (72 samples)
+  * Severe: Precision=0.4815, Recall=0.7222, F1=0.5778 (18 samples)
+  * Very Poor: Precision=0.5263, Recall=0.4918, F1=0.5085 (61 samples)
+
+C. Classifier 2: SVM
+
+Soft-Margin SVM:
+The Support Vector Machine implementation uses Soft-Margin formulation, which allows for misclassification of training samples through slack variables. This is essential for real-world datasets that are not perfectly separable.
+
+Mathematical Formulation:
+The optimization problem is:
+Minimize: (1/2)||w||² + C * Σ ξ_i
+Subject to: y_i(w·x_i + b) ≥ 1 - ξ_i, ξ_i ≥ 0
+
+Where:
+- w: weight vector
+- b: bias term
+- C: regularization parameter (C=0.1 in our implementation)
+- ξ_i: slack variables allowing margin violations
+- y_i: class labels (-1 or +1 for binary classification)
+
+The dual formulation (used in implementation):
+Maximize: Σ α_i - (1/2) Σ_i Σ_j α_i α_j y_i y_j K(x_i, x_j)
+Subject to: 0 ≤ α_i ≤ C, Σ α_i y_i = 0
+
+Where:
+- α_i: Lagrange multipliers (dual coefficients)
+- K(x_i, x_j): kernel function
+
+Implementation Details:
+1. Quadratic Programming Solver:
+   - CVXOPT library used for solving the QP problem
+   - Handles constraints: 0 ≤ α ≤ C and Σ α_i y_i = 0
+   - Maximum iterations: 200
+   - Tolerance settings: feastol=1e-6, abstol=1e-6, reltol=1e-6
+
+2. Kernel Functions:
+   - Linear Kernel: K(x_i, x_j) = x_i^T · x_j
+     * Used for large datasets (>5000 samples) to avoid O(n²) memory issues
+     * Memory-efficient, fast computation
+   
+   - RBF (Radial Basis Function) Kernel: K(x_i, x_j) = exp(-γ||x_i - x_j||²)
+     * γ (gamma) = 1/n_features (default)
+     * Captures non-linear relationships
+     * Memory-intensive for large datasets
+   
+   - Polynomial Kernel: K(x_i, x_j) = (γ·x_i^T·x_j + coef0)^degree
+     * degree = 3, coef0 = 0.0
+     * Captures polynomial relationships
+
+3. One-vs-One Multiclass Strategy:
+   - For k classes, trains k(k-1)/2 binary classifiers
+   - Each classifier distinguishes between one pair of classes
+   - For 6 classes: 15 binary classifiers trained
+   - Prediction: Voting mechanism - each binary classifier votes for one class
+   - Class with most votes wins
+   - Handles ties through additional heuristics
+
+4. Support Vector Identification:
+   - Support vectors: samples with α > threshold (1e-5)
+   - Stores support vectors, dual coefficients, and labels
+   - Bias term computed from support vectors
+
+5. Memory Optimizations:
+   - float32 data types
+   - Linear kernel selection for datasets >5000 samples
+   - Sequential processing (n_jobs=1) to avoid memory duplication
+   - Sample limits: MAX_TRAIN_SAMPLES = 15,000
+
+Results:
+- City Day Dataset:
+  * Training samples: 8,000 (limited for memory efficiency)
+  * Kernel: Linear (chosen automatically for large dataset)
+  * C parameter: 0.1
+  * Number of binary classifiers: 15 (for 6 classes)
+  * Accuracy: 0.7077 (70.77%)
+  * Precision: 0.7394 (73.94%)
+  * Recall: 0.7077 (70.77%)
+  * F1-Score: 0.7063 (70.63%)
+
+- Delhi Dataset:
+  * Training samples: Variable (limited by memory)
+  * Kernel: Linear or RBF (depending on sample size)
+  * C parameter: 0.1
+  * Accuracy: 0.5626 (56.26%)
+  * Precision: 0.6223 (62.23%)
+  * Recall: 0.5626 (56.26%)
+  * F1-Score: 0.5757 (57.57%)
+
+D. Classifier 3: Decision Tree
+
+Description:
+The Decision Tree classifier builds a tree-like model of decisions based on feature values. Each internal node represents a test on a feature, each branch represents the outcome of the test, and each leaf node represents a class label.
+
+Algorithm:
+1. Tree Construction (Recursive):
+   - Start with root node containing all training samples
+   - For each node:
+     a. Check stopping criteria (max_depth, min_samples_split, pure node)
+     b. If stopping criteria met: create leaf node with majority class
+     c. Otherwise: find best split (feature + threshold) using Gini impurity
+     d. Split data into left and right child nodes
+     e. Recursively build left and right subtrees
+
+2. Splitting Criterion - Gini Impurity:
+   Gini(D) = 1 - Σ (p_i)²
+   
+   Where:
+   - D: dataset at current node
+   - p_i: proportion of samples belonging to class i
+   
+   Information Gain:
+   Gain(D, A) = Gini(D) - Σ (|D_v|/|D|) * Gini(D_v)
+   
+   Where:
+   - A: feature being tested
+   - D_v: subset of samples with feature A = value v
+   
+   Best split maximizes information gain
+
+3. Stopping Criteria:
+   - Maximum depth reached (max_depth = 10)
+   - Minimum samples for split not met (min_samples_split = 5)
+   - Node is pure (all samples belong to same class)
+   - Information gain below threshold (min_gain = 1e-7)
+
+4. Prediction:
+   - Traverse tree from root to leaf following feature conditions
+   - Return class label of leaf node
+
+Hyperparameters:
+- max_depth: 10
+  * Maximum depth of the tree
+  * Prevents overfitting by limiting tree complexity
+  * Balances bias and variance
+  
+- min_samples_split: 5
+  * Minimum number of samples required to split a node
+  * Prevents splits on very small subsets
+  * Reduces overfitting
+  
+- min_gain: 1e-7
+  * Minimum information gain required for a split
+  * Prevents splits that don't improve classification
+  * Threshold for stopping tree growth
+
+Feature Importance:
+- Tracked during tree construction
+- Calculated as: Σ (gain * n_samples) for each feature across all splits
+- Normalized to sum to 1.0
+- Provides interpretability
+
+Results:
+- City Day Dataset:
+  * Training samples: 10,000 (limited for memory)
+  * Test samples: 8,860
+  * Features: 13
+  * Accuracy: 0.7764 (77.64%)
+  * Precision: 0.7821 (78.21%)
+  * Recall: 0.7764 (77.64%)
+  * F1-Score: 0.7784 (77.84%)
+  * Per-class metrics:
+    - Good: Precision=0.5680, Recall=0.7328, F1=0.6400
+    - Moderate: Precision=0.8550, Recall=0.8176, F1=0.8359
+    - Poor: Precision=0.6050, Recall=0.6576, F1=0.6302
+    - Satisfactory: Precision=0.7761, Recall=0.7761, F1=0.7761
+    - Severe: Precision=0.7232, Recall=0.7953, F1=0.7575
+    - Very Poor: Precision=0.7401, Recall=0.6927, F1=0.7157
+  * Top features: PM2.5 (0.5053), CO (0.2018), PM10 (0.1505)
+
+- Delhi Dataset:
+  * Training samples: ~2,004 (after SMOTE with limits)
+  * Test samples: 439
+  * Features: 10
+  * Accuracy: 0.7016 (70.16%)
+  * Precision: 0.7178 (71.78%)
+  * Recall: 0.7016 (70.16%)
+  * F1-Score: 0.7039 (70.39%)
+  * Per-class metrics:
+    - Good: Precision=0.3704, Recall=0.6667, F1=0.4762
+    - Moderate: Precision=0.7869, Recall=0.7442, F1=0.7649
+    - Poor: Precision=0.7197, Recall=0.7983, F1=0.7570
+    - Satisfactory: Precision=0.7532, Recall=0.6591, F1=0.7030
+    - Severe: Precision=0.4400, Recall=0.7333, F1=0.5500
+    - Very Poor: Precision=0.6786, Recall=0.5205, F1=0.5891
+
+E. Classifier 4: Naive Bayes
+
+Gaussian Kernel:
+The Naive Bayes implementation uses Gaussian Kernel Density Estimation (KDE) instead of assuming a parametric Gaussian distribution. This non-parametric approach provides more flexibility in modeling feature distributions.
+
+Mathematical Formulation:
+For each class c and feature f, the probability density is estimated using:
+P(x_f | class=c) = (1/n) Σ K_h(x_f - x_i)
+
+Where:
+- K_h(u) = (1/h) * K(u/h) is the kernel function
+- K(u) = (1/√(2π)) * exp(-u²/2) is the Gaussian kernel
+- h: bandwidth parameter (0.1 in our implementation)
+- n: number of training samples in class c
+
+The Naive Bayes assumption:
+P(x | class=c) = Π P(x_f | class=c)
+
+Posterior probability:
+P(class=c | x) = P(x | class=c) * P(class=c) / P(x)
+
+Where:
+- P(class=c): prior probability = (number of samples in class c) / (total samples)
+- P(x): normalization constant
+
+Prediction:
+class = argmax_c P(class=c | x)
+
+Implementation Details:
+1. Kernel Density Estimation:
+   - For each class and feature, stores all training sample values
+   - During prediction, computes kernel density for each feature value
+   - Uses Gaussian kernel: K(u) = (1/√(2π)) * exp(-u²/2)
+   - Bandwidth h = 0.1 controls smoothness of density estimate
+
+2. Bandwidth Parameter:
+   - bandwidth = 0.1
+   - Smaller bandwidth: more sensitive to local variations, may overfit
+   - Larger bandwidth: smoother estimate, may underfit
+   - 0.1 provides good balance for air quality data
+
+3. Probability Calculation:
+   - For each test sample and class:
+     a. Compute prior probability P(class)
+     b. For each feature: compute kernel density P(feature | class)
+     c. Multiply probabilities (Naive Bayes assumption)
+     d. Normalize to get posterior probabilities
+
+4. Numerical Stability:
+   - Adds small epsilon (1e-12) to prevent division by zero
+   - Normalizes probabilities to sum to 1
+
+Results:
+- City Day Dataset:
+  * Training samples: Variable (after SMOTE)
+  * Test samples: 4,970
+  * Features: Variable (after preprocessing)
+  * Accuracy: 0.68 (68.00%)
+  * Precision: ~0.68 (weighted average)
+  * Recall: ~0.68 (weighted average)
+  * F1-Score: ~0.68 (weighted average)
+
+- Delhi Dataset:
+  * Training samples: 2,220 (after SMOTE)
+  * Test samples: 293
+  * Features: 6
+  * Accuracy: 0.6894 (68.94%)
+  * Precision: 0.7013 (70.13%)
+  * Recall: 0.6894 (68.94%)
+  * F1-Score: 0.6927 (69.27%)
+
+F. Evaluation Metrics
+
+The following metrics were used to evaluate all classifiers:
+
+1. Accuracy:
+   Accuracy = (TP + TN) / (TP + TN + FP + FN)
+   - Overall correctness of predictions
+   - May be misleading with class imbalance
+
+2. Precision (Weighted Average):
+   Precision = TP / (TP + FP)
+   - Proportion of positive predictions that are correct
+   - Weighted by class support to handle imbalance
+
+3. Recall (Weighted Average):
+   Recall = TP / (TP + FN)
+   - Proportion of actual positives correctly identified
+   - Weighted by class support
+
+4. F1-Score (Weighted Average):
+   F1 = 2 * (Precision * Recall) / (Precision + Recall)
+   - Harmonic mean of precision and recall
+   - Balanced metric for imbalanced datasets
+
+5. Per-Class Metrics:
+   - Precision, Recall, F1-Score for each AQI category
+   - Provides detailed performance analysis
+   - Identifies classes with poor performance
+
+6. Confusion Matrix:
+   - Shows actual vs predicted class distribution
+   - Identifies common misclassification patterns
+   - Helps understand model behavior
+
+7. Classification Report:
+   - Comprehensive per-class metrics
+   - Support (number of samples per class)
+   - Macro and weighted averages
+
+================================================================================
+4. RESULTS AND ANALYSIS
+================================================================================
+
+A. Logistic Regression
+
+Results for csv1 (city_day_dataset.csv):
+- Train Set Metrics:
+  * Accuracy: 0.7548 (75.48%)
+  * Precision: 0.7554 (75.54%)
+  * Recall: 0.7548 (75.48%)
+  * F1-Score: 0.7536 (75.36%)
+
+- Test Set Metrics:
+  * Accuracy: 0.7116 (71.16%)
+  * Precision: 0.7533 (75.33%)
+  * Recall: 0.7116 (71.16%)
+  * F1-Score: 0.7217 (72.17%)
+
+- Per-Class Performance (Test Set):
+  * Good: Precision=0.3559, Recall=0.8677, F1=0.5047 (431 samples)
+  * Moderate: Precision=0.8499, Recall=0.7506, F1=0.7971 (4,005 samples)
+  * Poor: Precision=0.5154, Recall=0.7048, F1=0.5954 (830 samples)
+  * Satisfactory: Precision=0.7604, Recall=0.5993, F1=0.6703 (2,463 samples)
+  * Severe: Precision=0.7430, Recall=0.8171, F1=0.7783 (421 samples)
+  * Very Poor: Precision=0.7094, Recall=0.7324, F1=0.7207 (710 samples)
+
+Analysis:
+- Strong overall performance with 71.16% test accuracy
+- Good generalization (train-test gap: ~4.3%)
+- Moderate class shows best performance (F1=0.7971) due to large sample size
+- Good class shows low precision (0.3559) but high recall (0.8677), indicating many false positives
+- Model performs well on majority classes (Moderate, Satisfactory, Severe, Very Poor)
+- Struggles with minority classes (Good, Poor) due to class imbalance
+
+Results for csv2 (delhi_air_quality_dataset.csv):
+- Train Set Metrics:
+  * Accuracy: 0.7796 (77.96%)
+  * Precision: 0.7841 (78.41%)
+  * Recall: 0.7796 (77.96%)
+  * F1-Score: 0.7763 (77.63%)
+
+- Test Set Metrics:
+  * Accuracy: 0.6469 (64.69%)
+  * Precision: 0.6800 (68.00%)
+  * Recall: 0.6469 (64.69%)
+  * F1-Score: 0.6551 (65.51%)
+
+- Per-Class Performance (Test Set):
+  * Good: Precision=0.3250, Recall=0.8667, F1=0.4727 (15 samples)
+  * Moderate: Precision=0.8346, Recall=0.6795, F1=0.7491 (156 samples)
+  * Poor: Precision=0.6475, Recall=0.6752, F1=0.6611 (117 samples)
+  * Satisfactory: Precision=0.6515, Recall=0.5972, F1=0.6232 (72 samples)
+  * Severe: Precision=0.4815, Recall=0.7222, F1=0.5778 (18 samples)
+  * Very Poor: Precision=0.5263, Recall=0.4918, F1=0.5085 (61 samples)
+
+Analysis:
+- Lower performance compared to City Day Dataset (64.69% vs 71.16%)
+- Larger train-test gap (~13.3%) suggests potential overfitting or dataset differences
+- Moderate class again performs best (F1=0.7491)
+- Good and Severe classes show low precision but high recall
+- Smaller dataset size (1,461 vs 29,531) may limit model learning
+- Feature set differences (8 vs 13 features) may impact performance
+
+B. SVM
+
+Results for city_day_dataset.csv:
+- Accuracy: 0.7077 (70.77%)
+- Precision: 0.7394 (73.94%)
+- Recall: 0.7077 (70.77%)
+- F1-Score: 0.7063 (70.63%)
+
+Analysis:
+- Competitive performance with Logistic Regression (70.77% vs 71.16%)
+- Higher precision (73.94%) indicates fewer false positives
+- Linear kernel used due to large dataset size (memory constraints)
+- One-vs-One strategy with 15 binary classifiers successfully handles 6-class problem
+- Memory optimizations (sample limits, float32) enable training on large dataset
+
+Results for delhi_air_quality_dataset.csv:
+- Accuracy: 0.5626 (56.26%)
+- Precision: 0.6223 (62.23%)
+- Recall: 0.5626 (56.26%)
+- F1-Score: 0.5757 (57.57%)
+
+Analysis:
+- Lower performance compared to other models on Delhi dataset
+- May benefit from different kernel selection (RBF instead of linear)
+- Smaller dataset size limits SVM effectiveness
+- One-vs-One strategy with limited samples per binary classifier may reduce performance
+- Higher precision (62.23%) than accuracy suggests some classes are well-separated
+
+C. Decision Tree
+
+Results for city_day_dataset.csv:
+- Accuracy: 0.7764 (77.64%)
+- Precision: 0.7821 (78.21%)
+- Recall: 0.7764 (77.64%)
+- F1-Score: 0.7784 (77.84%)
+
+- Per-Class Performance:
+  * Good: Precision=0.5680, Recall=0.7328, F1=0.6400
+  * Moderate: Precision=0.8550, Recall=0.8176, F1=0.8359
+  * Poor: Precision=0.6050, Recall=0.6576, F1=0.6302
+  * Satisfactory: Precision=0.7761, Recall=0.7761, F1=0.7761
+  * Severe: Precision=0.7232, Recall=0.7953, F1=0.7575
+  * Very Poor: Precision=0.7401, Recall=0.6927, F1=0.7157
+
+- Feature Importance:
+  * PM2.5: 0.5053 (50.53%)
+  * CO: 0.2018 (20.18%)
+  * PM10: 0.1505 (15.05%)
+  * O3: Remaining importance
+
+Analysis:
+- Best performing model on City Day Dataset (77.64% accuracy)
+- Excellent balance between precision and recall
+- Moderate class shows outstanding performance (F1=0.8359)
+- PM2.5 identified as most important feature (50.53% importance)
+- Non-linear decision boundaries capture complex relationships
+- Tree depth of 10 provides good complexity without overfitting
+
+Results for delhi_air_quality_dataset.csv:
+- Accuracy: 0.7016 (70.16%)
+- Precision: 0.7178 (71.78%)
+- Recall: 0.7016 (70.16%)
+- F1-Score: 0.7039 (70.39%)
+
+- Per-Class Performance:
+  * Good: Precision=0.3704, Recall=0.6667, F1=0.4762
+  * Moderate: Precision=0.7869, Recall=0.7442, F1=0.7649
+  * Poor: Precision=0.7197, Recall=0.7983, F1=0.7570
+  * Satisfactory: Precision=0.7532, Recall=0.6591, F1=0.7030
+  * Severe: Precision=0.4400, Recall=0.7333, F1=0.5500
+  * Very Poor: Precision=0.6786, Recall=0.5205, F1=0.5891
+
+Analysis:
+- Best performing model on Delhi dataset (70.16% accuracy)
+- Consistent performance across both datasets
+- Moderate and Poor classes show strong performance
+- Good and Severe classes struggle (low precision, high recall)
+- Smaller dataset size affects performance but still competitive
+
+D. Naive Bayes
+
+Results for city_day_dataset.csv:
+- Accuracy: 0.68 (68.00%)
+- Precision: ~0.68 (weighted average)
+- Recall: ~0.68 (weighted average)
+- F1-Score: ~0.68 (weighted average)
+
+Analysis:
+- Moderate performance compared to other models
+- Gaussian kernel density estimation provides flexibility
+- Naive Bayes assumption (feature independence) may not hold for air quality data
+- Pollutants are often correlated (e.g., PM2.5 and PM10)
+- Bandwidth parameter (0.1) may need tuning for better performance
+
+Results for delhi_air_quality_dataset.csv:
+- Accuracy: 0.6894 (68.94%)
+- Precision: 0.7013 (70.13%)
+- Recall: 0.6894 (68.94%)
+- F1-Score: 0.6927 (69.27%)
+
+Analysis:
+- Slightly better performance on Delhi dataset (68.94% vs 68.00%)
+- Consistent precision and recall indicate balanced predictions
+- Smaller feature set (6 features) may reduce impact of independence assumption violation
+- Bandwidth parameter works well for this dataset size
+
+================================================================================
+5. VISUALIZATION AND INTERPRETABILITY
+================================================================================
+
+A. Logistic Regression
+
+1. Confusion Matrices:
+   - Separate confusion matrices for train and test sets
+   - Color-coded heatmaps (Blues for train, Reds for test)
+   - Shows actual vs predicted class distribution
+   - Identifies common misclassification patterns
+   - Reveals that Good class is often misclassified as other classes
+
+2. Metrics Comparison Charts:
+   - Bar charts comparing train vs test metrics
+   - Four metrics: Accuracy, Precision, Recall, F1-Score
+   - Side-by-side bars for easy comparison
+   - Value labels on bars for exact numbers
+   - Grid lines for easy reading
+
+3. Training Loss Curve:
+   - Line plot showing loss progression over epochs
+   - Demonstrates convergence behavior
+   - Shows effect of learning rate scheduling
+   - Early stopping point indicated
+
+4. Feature Importance Ranking:
+   - Bar chart showing average absolute weights per feature
+   - Features sorted by importance
+   - Color gradient (viridis colormap) for visual appeal
+   - Top 5 features highlighted in results
+
+5. Class-wise Performance Metrics:
+   - Bar charts for per-class precision, recall, F1-score
+   - Three separate charts or grouped bars
+   - Class names on x-axis
+   - Helps identify classes needing improvement
+
+6. Prediction Confidence Distribution:
+   - Histogram of maximum prediction probabilities
+   - Shows model confidence levels
+   - Mean confidence indicated with vertical line
+   - Helps assess prediction reliability
+
+7. Predicted Class Distribution:
+   - Pie chart showing distribution of predicted classes
+   - Compares with actual class distribution
+   - Color-coded segments for each class
+
+B. SVM
+
+1. Confusion Matrix Heatmaps:
+   - Single confusion matrix for test set
+   - Color intensity indicates count
+   - Class labels on axes
+   - Annotations show exact counts
+
+2. Metrics Bar Charts:
+   - Overall metrics: Accuracy, Precision, Recall, F1-Score
+   - Color-coded bars (different color per metric)
+   - Value labels showing percentages
+   - Grid lines for readability
+
+3. Per-Class Metrics Comparison:
+   - Three separate bar charts: Precision, Recall, F1-Score
+   - One chart per metric
+   - All classes shown for comparison
+   - Helps identify best and worst performing classes
+
+4. Metrics Summary Table (Visual):
+   - Table visualization with metrics
+   - Color-coded header row
+   - Alternating row colors
+   - Formatted numbers with percentages
+
+5. Class Distribution Comparison:
+   - Before/After SMOTE class distribution
+   - Bar charts showing sample counts per class
+   - Demonstrates SMOTE effectiveness
+
+6. Normalized Confusion Matrix:
+   - Percentage-based confusion matrix
+   - Easier to interpret class-wise performance
+   - Shows true positive rates per class
+
+7. Feature Statistics:
+   - Mean, standard deviation, min, max per feature
+   - Bar charts for each statistic
+   - Helps understand data distribution
+
+C. Decision Tree
+
+1. Confusion Matrix:
+   - Single confusion matrix heatmap
+   - Blues colormap for City Day Dataset
+   - Greens colormap for Delhi Dataset
+   - Annotations with exact counts
+   - Class labels clearly marked
+
+2. Overall Metrics Bar Chart:
+   - Four metrics: Accuracy, Precision, Recall, F1-Score
+   - Color-coded bars (green, blue, red, orange)
+   - Value labels with percentages
+   - Title: "Overall Model Performance Metrics"
+
+3. Per-Class Metrics Comparison:
+   - Three separate bar charts side-by-side
+   - Precision, Recall, F1-Score per class
+   - All six AQI categories shown
+   - Rotation of class labels for readability
+
+4. Feature Importances Bar Chart:
+   - Horizontal bar chart
+   - Features sorted by importance (descending)
+   - Purple color scheme
+   - Shows exact importance values
+   - Top features clearly visible (PM2.5, CO, PM10)
+
+5. Metrics Summary Table (Visual):
+   - Table showing all four metrics
+   - Color-coded header (dark gray)
+   - Alternating row colors (light gray, white)
+   - Formatted with 4 decimal places
+   - Percentage values included
+
+6. Performance Comparison Across Datasets:
+   - Four separate bar charts comparing datasets
+   - One chart per metric (Accuracy, Precision, Recall, F1-Score)
+   - Shows City Day vs Delhi performance
+   - Helps assess model consistency
+
+7. Combined Metrics Comparison:
+   - Single chart with all metrics for all datasets
+   - Grouped bars for each dataset
+   - Color-coded by metric
+   - Legend for clarity
+
+D. Naive Bayes
+
+1. Confusion Matrices:
+   - Two confusion matrices: Train and Test
+   - Side-by-side layout
+   - Blues colormap for train, Oranges for test
+   - Class labels on both axes
+   - Helps assess overfitting
+
+2. Metrics Comparison:
+   - Bar chart comparing train vs test metrics
+   - Four metrics: Accuracy, Precision, Recall, F1-Score
+   - Grouped bars for easy comparison
+   - Grid lines for readability
+
+3. Classification Report:
+   - Text-based detailed report
+   - Per-class precision, recall, F1-score
+   - Support (sample count) per class
+   - Macro and weighted averages
+
+4. Train vs Test Metrics Bar Chart:
+   - Transposed bar chart
+   - Metrics on x-axis, scores on y-axis
+   - Two bars per metric (train, test)
+   - Legend for train/test distinction
+
+================================================================================
+6. DISCUSSION
+================================================================================
+
+Model Comparison on Both Datasets:
+
+City Day Dataset Performance Ranking:
+1. Decision Tree: 77.64% accuracy, 77.84% F1-score (Best)
+2. Logistic Regression: 71.16% accuracy, 72.17% F1-score
+3. SVM: 70.77% accuracy, 70.63% F1-score
+4. Naive Bayes: 68.00% accuracy, ~68% F1-score
+
+Delhi Dataset Performance Ranking:
+1. Decision Tree: 70.16% accuracy, 70.39% F1-score (Best)
+2. Logistic Regression: 64.69% accuracy, 65.51% F1-score
+3. Naive Bayes: 68.94% accuracy, 69.27% F1-score
+4. SVM: 56.26% accuracy, 57.57% F1-score
+
+Why We Got These Results:
+
+1. Decision Tree Superiority:
+   - Non-linear decision boundaries capture complex pollutant interactions
+   - Feature importance reveals PM2.5 as dominant predictor (50.53%)
+   - Tree structure naturally handles multi-class problems
+   - No assumptions about data distribution
+   - Robust to feature scaling (though we applied it)
+   - Handles both datasets consistently well
+
+2. Logistic Regression Performance:
+   - Linear decision boundaries limit expressiveness
+   - Regularization (L2) prevents overfitting
+   - Momentum and adaptive learning rate enable good convergence
+   - Performs better on larger dataset (City Day: 71.16% vs Delhi: 64.69%)
+   - Struggles with minority classes (Good, Poor) due to class imbalance
+   - High recall but low precision for Good class indicates many false positives
+
+3. SVM Performance:
+   - Linear kernel limits non-linear pattern capture (memory constraints)
+   - One-vs-One strategy with 15 classifiers may dilute performance on small datasets
+   - Higher precision (73.94%) on City Day suggests good class separation
+   - Poor performance on Delhi (56.26%) likely due to:
+     * Small dataset size limiting One-vs-One effectiveness
+     * Linear kernel not capturing non-linear relationships
+     * Limited samples per binary classifier pair
+
+4. Naive Bayes Performance:
+   - Feature independence assumption violated (pollutants are correlated)
+   - Gaussian kernel density estimation provides flexibility
+   - Consistent performance across datasets (~68-69%)
+   - Bandwidth parameter (0.1) may need tuning
+   - Better suited for smaller feature sets (Delhi: 68.94% vs City Day: 68.00%)
+
+Dataset-Specific Observations:
+
+City Day Dataset:
+- Larger sample size (29,531) benefits all models
+- More features (13) provide richer information
+- Multi-city data increases diversity
+- Decision Tree and Logistic Regression perform best
+
+Delhi Dataset:
+- Smaller sample size (1,461) limits model learning
+- Fewer features (8) may reduce information
+- Single city focus reduces diversity
+- Decision Tree maintains best performance
+- SVM struggles significantly (56.26% vs 70.77%)
+
+Feature Importance:
+
+Common Important Features Across Models:
+1. PM2.5 (Particulate Matter 2.5):
+   - Highest importance in Decision Tree (50.53%)
+   - Critical for AQI calculation
+   - Strongly correlated with health impacts
+   - Fine particles penetrate deep into lungs
+
+2. CO (Carbon Monoxide):
+   - Second highest importance in Decision Tree (20.18%)
+   - Important indicator of combustion sources
+   - Correlates with traffic and industrial activity
+
+3. PM10 (Particulate Matter 10):
+   - Third highest importance (15.05%)
+   - Coarser particles than PM2.5
+   - Important for overall air quality assessment
+
+4. O3 (Ozone):
+   - Moderate importance
+   - Secondary pollutant formed from reactions
+   - Important for urban air quality
+
+Feature Selection Impact:
+- Excluding AQI prevents data leakage (target variable)
+- Temporal features (Month, Year) help capture seasonal patterns
+- City encoding enables location-based patterns
+- Feature scaling essential for distance-based algorithms (SVM, LR)
+
+Scalability and Implementation:
+
+Memory Requirements:
+- City Day Dataset: ~29,531 samples × 13 features = ~384K data points
+- Delhi Dataset: ~1,461 samples × 8 features = ~11.7K data points
+- SMOTE increases training samples: City Day (57,030), Delhi (~2,000)
+- float32 reduces memory by 50% compared to float64
+- Sample limits prevent memory overflow (10,000-15,000 max)
+
+Training Time Considerations:
+- Logistic Regression: ~190-3000 epochs, converges early with early stopping
+- SVM: 15 binary classifiers, ~30-75 minutes for large datasets
+- Decision Tree: Fast training, recursive splitting
+- Naive Bayes: Fast training, kernel density estimation
+
+Platform Compatibility:
+- Google Colab: All models compatible, GPU optional
+- Kaggle: All models compatible, GPU enabled
+- Local: All models runnable with standard Python libraries
+
+Optimization Strategies Used:
+1. float32 data types (50% memory reduction)
+2. Sample limits (MAX_TRAIN_SAMPLES)
+3. Linear kernel for large datasets (SVM)
+4. Batch processing for predictions
+5. Early stopping (Logistic Regression)
+6. Efficient tree building (Decision Tree)
+7. Sequential processing to avoid memory duplication
+
+Limitations:
+
+Dataset Limitations:
+1. Class Imbalance:
+   - Moderate class dominates (13,510 samples vs 1,341 for Good)
+   - SMOTE helps but may introduce synthetic patterns
+   - Minority classes (Good, Severe) show poor performance
+
+2. Missing Values:
+   - 88,488 missing values in City Day Dataset
+   - Median imputation may not capture true relationships
+   - Some features have high missing rates
+
+3. Temporal Aspects:
+   - Time series nature not fully exploited
+   - No consideration of temporal dependencies
+   - Seasonal patterns captured only through Month/Year features
+
+4. Geographic Limitations:
+   - City Day Dataset: Only 26 cities, may not generalize
+   - Delhi Dataset: Single city, limited geographic diversity
+
+Model Limitations:
+
+1. Logistic Regression:
+   - Linear decision boundaries limit expressiveness
+   - Assumes linear relationships between features and log-odds
+   - Struggles with non-linear patterns
+   - Sensitive to feature scaling
+
+2. SVM:
+   - Memory-intensive for large datasets (kernel matrix O(n²))
+   - Linear kernel limits non-linear pattern capture
+   - One-vs-One strategy may dilute performance on small datasets
+   - Requires careful hyperparameter tuning (C, kernel, gamma)
+
+3. Decision Tree:
+   - Prone to overfitting (mitigated by max_depth, min_samples_split)
+   - Greedy splitting may miss optimal splits
+   - Sensitive to small data changes (instability)
+   - No probabilistic outputs (only class predictions)
+
+4. Naive Bayes:
+   - Feature independence assumption violated (pollutants correlated)
+   - Kernel bandwidth selection critical but fixed (0.1)
+   - May struggle with high-dimensional feature spaces
+   - No explicit feature importance
+
+Computational Constraints:
+1. Memory Limits:
+   - Google Colab: ~12-15 GB RAM
+   - Sample limits necessary for large datasets
+   - Kernel matrix (SVM) requires O(n²) memory
+
+2. Training Time:
+   - SVM: Longest training time (15 classifiers, QP solving)
+   - Logistic Regression: Moderate (many epochs)
+   - Decision Tree: Fastest
+   - Naive Bayes: Fast
+
+3. Scalability:
+   - Models may not scale to very large datasets (>100K samples)
+   - Requires sampling or distributed computing
+   - SVM kernel matrix grows quadratically with sample size
+   - Decision Tree may become too deep with very large datasets
+
+Assumptions Made:
+1. Feature Independence (Naive Bayes):
+   - Assumes features are conditionally independent given class
+   - Violated in air quality data (pollutants are correlated)
+   - Affects probability estimation accuracy
+
+2. Linearity (Logistic Regression):
+   - Assumes linear relationship between features and log-odds
+   - May not capture complex non-linear patterns
+   - Feature interactions not explicitly modeled
+
+3. Separability (SVM):
+   - Assumes classes can be separated by hyperplanes (linear kernel)
+   - Or by transformed hyperplanes (non-linear kernels)
+   - May not hold for overlapping classes
+
+4. Stationarity:
+   - Assumes data distribution remains constant over time
+   - Air quality patterns may change seasonally or with policy changes
+   - No temporal dependencies considered
+
+================================================================================
+7. CONCLUSION
+================================================================================
+
+A. Key Results
+
+Summary of Best Performing Models:
+
+1. Decision Tree - Best Overall Performance:
+   - City Day Dataset: 77.64% accuracy, 77.84% F1-score
+   - Delhi Dataset: 70.16% accuracy, 70.39% F1-score
+   - Consistent best performance across both datasets
+   - Excellent balance between precision and recall
+   - PM2.5 identified as most important feature (50.53% importance)
+   - Non-linear decision boundaries capture complex pollutant interactions
+   - Robust to dataset size variations
+
+2. Logistic Regression - Strong Linear Baseline:
+   - City Day Dataset: 71.16% accuracy, 72.17% F1-score
+   - Delhi Dataset: 64.69% accuracy, 65.51% F1-score
+   - Good generalization with moderate train-test gap
+   - Effective regularization prevents overfitting
+   - Momentum and adaptive learning rate enable stable convergence
+   - Performs well on majority classes
+
+3. SVM - Competitive Performance:
+   - City Day Dataset: 70.77% accuracy, 70.63% F1-score
+   - Delhi Dataset: 56.26% accuracy, 57.57% F1-score
+   - High precision (73.94%) on City Day Dataset
+   - Memory constraints limit kernel selection
+   - One-vs-One strategy effective for multiclass problem
+   - Performance degrades significantly on smaller datasets
+
+4. Naive Bayes - Consistent Moderate Performance:
+   - City Day Dataset: 68.00% accuracy
+   - Delhi Dataset: 68.94% accuracy, 69.27% F1-score
+   - Consistent performance across datasets
+   - Fast training and prediction
+   - Feature independence assumption limits performance
+   - Better suited for smaller feature sets
+
+Key Findings:
+
+1. Non-Linear Models Outperform Linear Models:
+   - Decision Tree (non-linear) achieves 77.64% accuracy
+   - Logistic Regression (linear) achieves 71.16% accuracy
+   - Air quality data exhibits complex non-linear relationships
+   - Feature interactions are important for accurate prediction
+
+2. Feature Importance is Consistent:
+   - PM2.5 is the most important predictor (50.53% in Decision Tree)
+   - CO and PM10 are secondary important features
+   - Pollutant concentrations are strong indicators of AQI category
+   - Temporal features (Month, Year) contribute to prediction
+
+3. Class Imbalance Affects Performance:
+   - Majority classes (Moderate, Satisfactory) show better performance
+   - Minority classes (Good, Severe) show lower precision
+   - SMOTE helps balance classes but may introduce synthetic patterns
+   - Per-class metrics reveal performance disparities
+
+4. Dataset Size Matters:
+   - Larger dataset (City Day: 29,531 samples) benefits all models
+   - Smaller dataset (Delhi: 1,461 samples) limits model learning
+   - Decision Tree maintains performance across dataset sizes
+   - SVM performance degrades significantly on smaller datasets
+
+5. Model Interpretability Varies:
+   - Decision Tree provides clear feature importance
+   - Logistic Regression offers probabilistic outputs
+   - SVM support vectors provide insights into decision boundaries
+   - Naive Bayes probabilities are interpretable but may be inaccurate
+
+Performance Highlights:
+
+1. Highest Accuracy: Decision Tree on City Day Dataset (77.64%)
+2. Best F1-Score: Decision Tree on City Day Dataset (77.84%)
+3. Most Consistent: Decision Tree across both datasets (77.64% and 70.16%)
+4. Best Precision: SVM on City Day Dataset (73.94%)
+5. Fastest Training: Decision Tree and Naive Bayes
+6. Most Interpretable: Decision Tree (feature importance, tree structure)
+
+B. Recommendations
+
+Best Model Selection for Production:
+
+For Air Quality Classification Tasks:
+- Primary Recommendation: Decision Tree Classifier
+  * Reasons:
+    - Highest accuracy across both datasets (77.64% and 70.16%)
+    - Excellent balance of precision and recall
+    - Interpretable feature importance (PM2.5, CO, PM10)
+    - Fast training and prediction
+    - Robust to dataset size variations
+    - Handles non-linear relationships effectively
+  * Deployment Considerations:
+    - Tree depth of 10 provides good complexity-performance tradeoff
+    - Feature importance can guide sensor deployment
+    - Predictions are fast and explainable
+    - Can handle missing values through median imputation
+
+- Alternative Recommendation: Logistic Regression
+  * Reasons:
+    - Strong performance (71.16% accuracy on City Day Dataset)
+    - Probabilistic outputs useful for uncertainty quantification
+    - Good generalization with regularization
+    - Fast training with early stopping
+  * Use Cases:
+    - When interpretability of coefficients is needed
+    - When probability estimates are required
+    - When computational resources are limited
+    - For baseline comparisons
+
+Future Improvements:
+
+1. Model Enhancements:
+   - Ensemble Methods: Combine Decision Tree with other models (Random Forest, Gradient Boosting)
+   - Deep Learning: Try neural networks for complex pattern recognition
+   - Hybrid Models: Combine linear and non-linear models
+   - Temporal Models: Incorporate LSTM or GRU for time series patterns
+   - Transfer Learning: Use pre-trained models on similar datasets
+
+2. Feature Engineering:
+   - Interaction Features: Create explicit interaction terms (e.g., PM2.5 × CO)
+   - Polynomial Features: Add polynomial combinations of important features
+   - Domain Knowledge: Incorporate meteorological data (temperature, humidity, wind speed)
+   - Location Features: Add geographic features (latitude, longitude, elevation)
+   - Temporal Features: Extract more temporal patterns (hour of day, day of week, season)
+
+3. Data Collection:
+   - Increase Dataset Size: Collect more samples for better model learning
+   - Balance Classes: Collect more samples for minority classes (Good, Severe)
+   - Geographic Diversity: Include more cities and regions
+   - Temporal Coverage: Collect data across multiple years and seasons
+   - Sensor Quality: Use high-quality sensors for accurate measurements
+
+4. Hyperparameter Tuning:
+   - Grid Search: Systematic search over hyperparameter space
+   - Random Search: More efficient than grid search for large spaces
+   - Bayesian Optimization: Use Gaussian processes for efficient tuning
+   - Cross-Validation: Use k-fold cross-validation for robust evaluation
+   - Early Stopping: Tune patience and tolerance parameters
+
+5. Evaluation Enhancements:
+   - Cross-Validation: Use k-fold cross-validation for more robust metrics
+   - Stratified Sampling: Ensure balanced class distribution in splits
+   - Temporal Splitting: Use time-based splits for time series data
+   - Multiple Metrics: Consider additional metrics (AUC-ROC, AUC-PR)
+   - Statistical Tests: Perform significance tests for model comparisons
+
+Dataset Recommendations:
+
+1. Data Quality:
+   - Reduce Missing Values: Improve sensor maintenance and data collection
+   - Outlier Detection: Identify and handle outliers appropriately
+   - Data Validation: Implement validation rules for data quality
+   - Consistency Checks: Ensure consistent measurement units and scales
+
+2. Data Augmentation:
+   - SMOTE Variations: Try ADASYN, Borderline-SMOTE for better synthetic samples
+   - Temporal Augmentation: Use time-based augmentation for time series
+   - Feature Augmentation: Create additional features from existing ones
+   - External Data: Incorporate meteorological and traffic data
+
+3. Data Balance:
+   - Collect More Minority Class Samples: Focus on Good and Severe classes
+   - Stratified Sampling: Use stratified sampling for balanced splits
+   - Cost-Sensitive Learning: Assign different costs to different classes
+   - Ensemble of Balanced Datasets: Train multiple models on balanced subsets
+
+Hyperparameter Tuning Suggestions:
+
+1. Decision Tree:
+   - max_depth: Try values 5, 10, 15, 20
+   - min_samples_split: Try values 2, 5, 10, 20
+   - min_samples_leaf: Add this parameter, try values 1, 2, 4, 8
+   - max_features: Try sqrt, log2, or specific numbers
+   - criterion: Compare Gini vs Entropy
+
+2. Logistic Regression:
+   - Learning Rate: Try values 0.001, 0.01, 0.1
+   - Regularization (lambda): Try values 0.001, 0.01, 0.1, 1.0
+   - Batch Size: Try values 32, 64, 128, 256
+   - Momentum: Try values 0.5, 0.9, 0.95
+   - Epochs: Increase if needed, use early stopping
+
+3. SVM:
+   - C Parameter: Try values 0.01, 0.1, 1.0, 10.0
+   - Kernel: Compare linear, RBF, polynomial
+   - Gamma (RBF): Try values 0.001, 0.01, 0.1, 1.0, 'scale', 'auto'
+   - Degree (Polynomial): Try values 2, 3, 4, 5
+   - Coef0 (Polynomial): Try values 0.0, 0.5, 1.0
+
+4. Naive Bayes:
+   - Bandwidth: Try values 0.01, 0.1, 0.5, 1.0
+   - Kernel Type: Compare Gaussian, Epanechnikov, Tophat
+   - Prior Probabilities: Use class frequencies or uniform
+
+Additional Recommendations:
+
+1. Model Interpretability:
+   - SHAP Values: Use SHAP for feature importance analysis
+   - LIME: Use LIME for local interpretability
+   - Feature Importance: Continue tracking feature importance across models
+   - Decision Paths: Visualize decision paths in Decision Tree
+
+2. Production Deployment:
+   - Model Versioning: Track model versions and performance
+   - Monitoring: Monitor model performance in production
+   - Retraining: Schedule periodic retraining with new data
+   - A/B Testing: Compare model performance in production
+   - Error Analysis: Analyze misclassifications for improvement
+
+3. Computational Efficiency:
+   - Model Compression: Use pruning for Decision Tree
+   - Quantization: Reduce precision for faster inference
+   - Batch Processing: Process predictions in batches
+   - Caching: Cache predictions for repeated queries
+   - Distributed Computing: Use distributed systems for large datasets
+
+4. Research Directions:
+   - Multimodal Learning: Combine air quality data with images and text
+   - Transfer Learning: Adapt models trained on other domains
+   - Active Learning: Selectively label most informative samples
+   - Semi-Supervised Learning: Use unlabeled data for training
+   - Reinforcement Learning: Optimize sensor placement and data collection
+
+================================================================================
+END OF REPORT
+================================================================================
